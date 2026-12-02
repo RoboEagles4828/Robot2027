@@ -11,6 +11,8 @@ import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveRequest;
 
+import org.littletonrobotics.junction.Logger;
+
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -130,6 +132,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
+        init();
     }
 
     /**
@@ -154,6 +157,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
+        init();
     }
 
     /**
@@ -186,6 +190,27 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
+        init();
+    }
+
+    public void init() {
+        // Register AdvantageKit drivetrain telemetry
+        registerTelemetry(state -> {
+                // Overall robot state
+                Logger.recordOutput("Odometry/Robot", state.Pose);
+                Logger.recordOutput("Odometry/RawHeading", state.RawHeading);
+                Logger.recordOutput("Odometry/Speeds", state.Speeds);
+
+                // Swerve module state
+                Logger.recordOutput("Swerve/ModuleStates", state.ModuleStates);
+                Logger.recordOutput("Swerve/ModuleTargets", state.ModuleTargets);
+                Logger.recordOutput("Swerve/ModulePositions", state.ModulePositions);
+
+                // Odometry health
+                Logger.recordOutput("Odometry/Period", state.OdometryPeriod);
+                Logger.recordOutput("Odometry/SuccessfulDaqs", state.SuccessfulDaqs);
+                Logger.recordOutput("Odometry/FailedDaqs", state.FailedDaqs);
+        });
     }
 
     /**
