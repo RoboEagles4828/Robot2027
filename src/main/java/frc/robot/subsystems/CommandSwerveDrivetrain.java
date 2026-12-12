@@ -132,7 +132,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
-        init();
     }
 
     /**
@@ -157,7 +156,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
-        init();
     }
 
     /**
@@ -190,27 +188,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         if (Utils.isSimulation()) {
             startSimThread();
         }
-        init();
-    }
-
-    public void init() {
-        // Register AdvantageKit drivetrain telemetry
-        registerTelemetry(state -> {
-                // Overall robot state
-                Logger.recordOutput("Odometry/Robot", state.Pose);
-                Logger.recordOutput("Odometry/RawHeading", state.RawHeading);
-                Logger.recordOutput("Odometry/Speeds", state.Speeds);
-
-                // Swerve module state
-                Logger.recordOutput("Swerve/ModuleStates", state.ModuleStates);
-                Logger.recordOutput("Swerve/ModuleTargets", state.ModuleTargets);
-                Logger.recordOutput("Swerve/ModulePositions", state.ModulePositions);
-
-                // Odometry health
-                Logger.recordOutput("Odometry/Period", state.OdometryPeriod);
-                Logger.recordOutput("Odometry/SuccessfulDaqs", state.SuccessfulDaqs);
-                Logger.recordOutput("Odometry/FailedDaqs", state.FailedDaqs);
-        });
     }
 
     /**
@@ -264,6 +241,15 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
                 m_hasAppliedOperatorPerspective = true;
             });
         }
+
+        Logger.recordOutput("Odometry/Robot", getState().Pose);
+        Logger.recordOutput("Odometry/RawHeading", getState().RawHeading);
+        Logger.recordOutput("Odometry/Speeds", getState().Speeds);
+
+        // Swerve module state
+        Logger.recordOutput("Swerve/ModuleStates", getState().ModuleStates);
+        Logger.recordOutput("Swerve/ModuleTargets", getState().ModuleTargets);
+        Logger.recordOutput("Swerve/ModulePositions", getState().ModulePositions);
     }
 
     private void startSimThread() {
