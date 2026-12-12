@@ -17,11 +17,14 @@ import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
+import edu.wpi.first.wpilibj.Timer;
 
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 
 public class RobotContainer {
+    private double targetSpeed = 0.0;
+
     private double MaxSpeed = 1.0 * TunerConstants.kSpeedAt12Volts.in(MetersPerSecond); // kSpeedAt12Volts desired top
                                                                                         // speed
     private double MaxAngularRate = RotationsPerSecond.of(0.75).in(RadiansPerSecond); // 3/4 of a rotation per second
@@ -50,25 +53,26 @@ public class RobotContainer {
         // Note that X is defined as forward according to WPILib convention,
         // and Y is defined as to the left according to WPILib convention.
         drivetrain.setDefaultCommand(
-            // Drivetrain will execute this command periodically
-            drivetrain.applyRequest(() ->
-                drive.withVelocityX(-joystick.getLeftY() * MaxSpeed) // Drive forward with negative Y (forward)
-                    .withVelocityY(-joystick.getLeftX() * MaxSpeed) // Drive left with negative X (left)
-                    .withRotationalRate(-joystick.getRightX() * MaxAngularRate) // Drive counterclockwise with negative X (left)
-            )
-        );
+                // Drivetrain will execute this command periodically
+                drivetrain.applyRequest(() -> drive.withVelocityX(-joystick.getLeftY() * MaxSpeed) // Drive forward with
+                                                                                                   // negative Y
+                                                                                                   // (forward)
+                        .withVelocityY(-joystick.getLeftX() * MaxSpeed) // Drive left with negative X (left)
+                        .withRotationalRate(-joystick.getRightX() * MaxAngularRate) // Drive counterclockwise with
+                                                                                    // negative X (left)
+                ));
 
         // Idle while the robot is disabled. This ensures the configured
         // neutral mode is applied to the drive motors while disabled.
         final var idle = new SwerveRequest.Idle();
         RobotModeTriggers.disabled().whileTrue(
-            drivetrain.applyRequest(() -> idle).ignoringDisable(true)
-        );
+                drivetrain.applyRequest(() -> idle).ignoringDisable(true));
 
-        joystick.a().whileTrue(drivetrain.applyRequest(() -> brake));
-        joystick.b().whileTrue(drivetrain.applyRequest(() ->
-            point.withModuleDirection(new Rotation2d(-joystick.getLeftY(), -joystick.getLeftX()))
-        ));
+        // joystick.a().whileTrue(drivetrain.applyRequest(() -> brake));
+        // joystick.b().whileTrue(drivetrain.applyRequest(() ->
+        // point.withModuleDirection(new Rotation2d(-joystick.getLeftY(),
+        // -joystick.getLeftX()))
+        // ));
 
         // Run SysId routines when holding back/start and X/Y.
         // Note that each routine should be run exactly once in a single log.
@@ -80,18 +84,57 @@ public class RobotContainer {
         // Reset the field-centric heading on left bumper press.
         joystick.leftBumper().onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
 
-        joystick.x().whileTrue(driveForward(1.0));
+        joystick.y().whileTrue(driveForward(0.5));
+        joystick.b().whileTrue(driveForward(1.0));
+        joystick.a().whileTrue(driveForward(2.0));
+        joystick.x().whileTrue(driveForward(3.0));
+        joystick.y().onTrue(Commands.runOnce(() -> drivetrain.setTargetSpeed(0.5)));
+        joystick.b().onTrue(Commands.runOnce(() -> drivetrain.setTargetSpeed(1.0)));
+        joystick.a().onTrue(Commands.runOnce(() -> drivetrain.setTargetSpeed(2.0)));
+        joystick.x().onTrue(Commands.runOnce(() -> drivetrain.setTargetSpeed(3.0)));
+        joystick.y().onFalse(Commands.runOnce(() -> drivetrain.setTargetSpeed(0)));
+        joystick.b().onFalse(Commands.runOnce(() -> drivetrain.setTargetSpeed(0)));
+        joystick.a().onFalse(Commands.runOnce(() -> drivetrain.setTargetSpeed(0)));
+        joystick.x().onFalse(Commands.runOnce(() -> drivetrain.setTargetSpeed(0)));
+
+        joystick.rightBumper().whileTrue(
+                driveForwardAccelerating(3.0, 3.0));
 
         drivetrain.registerTelemetry(logger::telemeterize);
     }
 
     private Command driveForward(double speedMetersPerSecond) {
-        Logger.recordOutput("TargetSpeed", speedMetersPerSecond);
-        
         return drivetrain.applyRequest(() -> forwardRequest
                 .withVelocityX(speedMetersPerSecond)
                 .withVelocityY(0.0)
                 .withRotationalRate(0.0));
+    }
+
+    private Command driveForwardAccelerating(
+            double maxSpeed, double duration) {
+
+        Timer timer = new Timer();
+
+        return drivetrain.applyRequest(() -> {
+            double progress = Math.min(timer.get() / duration, 1.0);
+            double speed = maxSpeed * progress;
+
+            drivetrain.setTargetSpeed(speed);
+
+            return forwardRequest
+                    .withVelocityX(speed)
+                    .withVelocityY(0.0)
+                    .withRotationalRate(0.0);
+        })
+                .beforeStarting(() -> timer.restart())
+                .finallyDo(() -> {
+                    timer.stop();
+                    drivetrain.setTargetSpeed(0.0);
+                    drivetrain.setControl(forwardRequest
+                            .withVelocityX(0.0)
+                            .withVelocityY(0.0)
+                            .withRotationalRate(0.0));
+                });
     }
 
     public Command getAutonomousCommand() {

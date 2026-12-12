@@ -250,7 +250,17 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         Logger.recordOutput("Swerve/ModuleStates", getState().ModuleStates);
         Logger.recordOutput("Swerve/ModuleTargets", getState().ModuleTargets);
         Logger.recordOutput("Swerve/ModulePositions", getState().ModulePositions);
+
+        Logger.recordOutput("TargetSpeed", targetSpeed);
+        Logger.recordOutput("RealSpeed", getState().Speeds.vxMetersPerSecond);
+        Logger.recordOutput("SpeedError", getState().Speeds.vxMetersPerSecond - targetSpeed);
     }
+
+    double targetSpeed = 0.0f;
+    public void setTargetSpeed(double target) {
+        targetSpeed = target;
+    }
+
 
     private void startSimThread() {
         m_lastSimTime = Utils.getCurrentTimeSeconds();
